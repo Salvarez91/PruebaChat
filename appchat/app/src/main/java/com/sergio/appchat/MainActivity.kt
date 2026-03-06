@@ -20,13 +20,12 @@ import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateListOf
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.viewmodel.compose.viewModel
+import com.sergio.appchat.ui.chat.ChatViewModel
 import com.sergio.appchat.ui.theme.AndroidappTheme
 
 class MainActivity : ComponentActivity() {
@@ -45,23 +44,12 @@ class MainActivity : ComponentActivity() {
     }
 }
 
-data class ChatMessage(
-    val id: Int,
-    val author: String,
-    val text: String
-)
-
 @Composable
-fun ChatScreen(modifier: Modifier = Modifier) {
-    val messages = remember {
-            mutableStateListOf(
-                ChatMessage(1, "Mayor", "Hola, me gustaría hablar con alguien"),
-                ChatMessage(2, "Voluntario", "Hola, encantado de acompañarte")
-            )
-    }
-
-    var selectedRole by remember { mutableStateOf("Mayor") }
-    var currentText by remember { mutableStateOf("") }
+fun ChatScreen(
+    modifier: Modifier = Modifier,
+    viewModel: ChatViewModel = viewModel()
+) {
+    val uiState by viewModel.uiState.collectAsState()
 
     Column(
         modifier = modifier
@@ -84,8 +72,8 @@ fun ChatScreen(modifier: Modifier = Modifier) {
         ) {
             Row {
                 RadioButton(
-                    selected = selectedRole == "Mayor",
-                    onClick = { selectedRole = "Mayor" }
+                    selected = uiState.selectedRole == "Mayor",
+                    onClick = { viewModel.onRoleChange("Mayor") }
                 )
                 Text(
                     text = "Mayor",
@@ -95,14 +83,22 @@ fun ChatScreen(modifier: Modifier = Modifier) {
 
             Row {
                 RadioButton(
-                    selected = selectedRole == "Voluntario",
-                    onClick = { selectedRole = "Voluntario" }
+                    selected = uiState.selectedRole == "Voluntario",
+                    onClick = { viewModel.onRoleChange("Voluntario") }
                 )
                 Text(
                     text = "Voluntario",
                     modifier = Modifier.padding(top = 12.dp)
                 )
             }
+        }
+
+        uiState.error?.let {
+            Text(
+                text = it,
+                color = MaterialTheme.colorScheme.error,
+                modifier = Modifier.padding(top = 8.dp)
+            )
         }
 
         LazyColumn(
@@ -112,7 +108,7 @@ fun ChatScreen(modifier: Modifier = Modifier) {
                 .padding(top = 16.dp),
             verticalArrangement = Arrangement.spacedBy(8.dp)
         ) {
-            items(messages, key = { it.id }) { message ->
+            items(uiState.messages, key = { it.id }) { message ->
                 Card(
                     modifier = Modifier.fillMaxWidth()
                 ) {
@@ -127,14 +123,19 @@ fun ChatScreen(modifier: Modifier = Modifier) {
                             text = message.text,
                             modifier = Modifier.padding(top = 4.dp)
                         )
+                        Text(
+                            text = message.createdAt,
+                            style = MaterialTheme.typography.bodySmall,
+                            modifier = Modifier.padding(top = 4.dp)
+                        )
                     }
                 }
             }
         }
 
         OutlinedTextField(
-            value = currentText,
-            onValueChange = { currentText = it },
+            value = uiState.currentText,
+            onValueChange = viewModel::onTextChange,
             label = { Text("Mensaje") },
             modifier = Modifier
                 .fillMaxWidth()
@@ -142,20 +143,7 @@ fun ChatScreen(modifier: Modifier = Modifier) {
         )
 
         Button(
-            onClick = {
-                val cleanText = currentText.trim()
-
-                if (cleanText.isNotEmpty()) {
-                    messages.add(
-                        ChatMessage(
-                            id = messages.size + 1,
-                            author = selectedRole,
-                            text = cleanText
-                        )
-                    )
-                    currentText = ""
-                }
-            },
+            onClick = viewModel::sendMessage,
             modifier = Modifier
                 .fillMaxWidth()
                 .padding(top = 8.dp)
