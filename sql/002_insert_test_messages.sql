@@ -1,4 +1,4 @@
 INSERT INTO messages (author, text)
-VALUES 
-('device1', 'Hola desde el emulador 1'),
-('device2', 'Hola desde el emulador 2');
+VALUES
+('Mayor', 'Hola, soy una persona mayor que se siente sola.'),
+('Voluntario', 'Hola, estoy aquí para ayudarte.');
