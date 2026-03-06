@@ -1,0 +1,19 @@
+# Android
+.gradle/
+.idea/
+local.properties
+**/build/
+*.iml
+
+# Java / Spring Boot
+target/
+.project
+.classpath
+.settings/
+
+# OS
+Thumbs.db
+.DS_Store
+
+# Logs
+*.log
